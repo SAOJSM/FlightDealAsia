@@ -10,7 +10,7 @@
   <title>✈️ 便宜機票 Deals</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=1798449109063">
+  <link rel="stylesheet" href="style.css?v=1798449180959">
 </head>
 <body>
 
@@ -21,8 +21,8 @@
     <h1><span class="header-icon">✈️</span><span class="header-title-text">便宜機票 Deals</span></h1>
     <p class="subtitle">最近 3 天的超值機票優惠，即時更新</p>
     <div class="header-stats">
-      <div class="stat-item"><span>目前顯示</span><span class="stat-value" id="deal-count">7</span><span>筆 Deal</span></div>
-      <div class="stat-item"><span>最後更新</span><span class="stat-value">2026/12/28 下午05:11</span></div>
+      <div class="stat-item"><span>目前顯示</span><span class="stat-value" id="deal-count">6</span><span>筆 Deal</span></div>
+      <div class="stat-item"><span>最後更新</span><span class="stat-value">2026/12/28 下午05:13</span></div>
     </div>
   </header>
 
@@ -112,7 +112,7 @@
 
 <script>
 (function() {
-  var DEALS = [{"日期":"2027-01-10","天數":"4","出發地":"KHH 高雄","到達地":"OKA 沖繩","價格":"5,141","航空公司":"捷星日本＋台灣虎航","購買平台":"Trip.com","截圖連結":"無","更新日期":"2026-12-28","_imgs":["screenshot/%E7%84%A1/deal_screenshot.png"]},{"日期":"2027-03-23","天數":"4","出發地":"KHH 高雄","到達地":"DMK 曼谷廊曼","價格":"5,467","航空公司":"泰國亞洲航空","購買平台":"Trip.com","截圖連結":"無","更新日期":"2026-12-28","_imgs":["screenshot/%E7%84%A1/deal_screenshot.png"]},{"日期":"2027-03-09","天數":"5","出發地":"台北","到達地":"釜山","價格":"5,852","航空公司":"釜山航空","購買平台":"Trip.com","截圖連結":"無","更新日期":"2026-12-28","_imgs":["screenshot/%E7%84%A1/deal_screenshot.png"]},{"日期":"2027-03-06","天數":"5","出發地":"台北","到達地":"曼谷","價格":"6,787","航空公司":"泰國獅子航空","購買平台":"Trip.com","截圖連結":"無","更新日期":"2026-12-28","_imgs":["screenshot/%E7%84%A1/deal_screenshot.png"]},{"日期":"2027-01-02","天數":"6","出發地":"TPE 台北","到達地":"CJU 濟州","價格":"3,562","航空公司":"真航空","購買平台":"易遊網","截圖連結":"無","更新日期":"2026-12-28","_imgs":["screenshot/%E7%84%A1/deal_screenshot.png"]},{"日期":"2027-02-19","天數":"8","出發地":"TPE 台北","到達地":"ATH 雅典","價格":"22,685","航空公司":"長榮航空＋吉祥航空","購買平台":"Expedia","截圖連結":"無","更新日期":"2026-12-28","_imgs":["screenshot/%E7%84%A1/deal_screenshot.png"]},{"日期":"2027-02-19","天數":"8","出發地":"TPE 台北","到達地":"ATH 雅典","價格":"22,865","航空公司":"長榮航空＋吉祥航空","購買平台":"Expedia","截圖連結":"2027-02-19 長榮航空＋吉祥航空","更新日期":"2026-12-28","_imgs":["screenshot/2027-02-19%20%E9%95%B7%E6%A6%AE%E8%88%AA%E7%A9%BA%EF%BC%8B%E5%90%89%E7%A5%A5%E8%88%AA%E7%A9%BA/deal_screenshot.png"]}];
+  var DEALS = [{"日期":"2027-01-10","天數":"4","出發地":"KHH 高雄","到達地":"OKA 沖繩","價格":"5,141","航空公司":"捷星日本＋台灣虎航","購買平台":"Trip.com","截圖連結":"無","更新日期":"2026-12-28","_imgs":[]},{"日期":"2027-03-23","天數":"4","出發地":"KHH 高雄","到達地":"DMK 曼谷廊曼","價格":"5,467","航空公司":"泰國亞洲航空","購買平台":"Trip.com","截圖連結":"無","更新日期":"2026-12-28","_imgs":[]},{"日期":"2027-03-09","天數":"5","出發地":"台北","到達地":"釜山","價格":"5,852","航空公司":"釜山航空","購買平台":"Trip.com","截圖連結":"無","更新日期":"2026-12-28","_imgs":[]},{"日期":"2027-03-06","天數":"5","出發地":"台北","到達地":"曼谷","價格":"6,787","航空公司":"泰國獅子航空","購買平台":"Trip.com","截圖連結":"無","更新日期":"2026-12-28","_imgs":[]},{"日期":"2027-01-02","天數":"6","出發地":"TPE 台北","到達地":"CJU 濟州","價格":"3,562","航空公司":"真航空","購買平台":"易遊網","截圖連結":"無","更新日期":"2026-12-28","_imgs":[]},{"日期":"2027-02-19","天數":"8","出發地":"TPE 台北","到達地":"ATH 雅典","價格":"22,865","航空公司":"長榮航空＋吉祥航空","購買平台":"Expedia","截圖連結":"2027-02-19 長榮航空＋吉祥航空","更新日期":"2026-12-28","_imgs":["screenshot/2027-02-19%20%E9%95%B7%E6%A6%AE%E8%88%AA%E7%A9%BA%EF%BC%8B%E5%90%89%E7%A5%A5%E8%88%AA%E7%A9%BA/deal_screenshot.png"]}];
 
   var depF         = document.getElementById('filter-departure');
   var destF        = document.getElementById('filter-destination');
