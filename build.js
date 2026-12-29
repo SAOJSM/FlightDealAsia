@@ -18,10 +18,10 @@ function parseCsvLine(line) {
   return fields;
 }
 
-function parseCsv(content) {
+function parseCsvWithHeaders(content) {
   if (content.charCodeAt(0) === 0xFEFF) content = content.slice(1);
   const lines = content.trim().split('\n').filter(l => l.trim());
-  if (lines.length < 2) return [];
+  if (lines.length < 2) return { headers: [], rows: [] };
   const headers = parseCsvLine(lines[0]);
   const rows = [];
   for (let i = 1; i < lines.length; i++) {
@@ -41,7 +41,11 @@ function parseCsv(content) {
     headers.forEach((h, idx) => { row[h] = vals[idx] || ''; });
     rows.push(row);
   }
-  return rows;
+  return { headers, rows };
+}
+
+function parseCsv(content) {
+  return parseCsvWithHeaders(content).rows;
 }
 
 // ========== 截圖檔名正規化：單張改為 deal_screenshot.png，多張依序 deal_screenshot.png / deal_screenshot_2.png ... ==========
@@ -111,14 +115,36 @@ function normalizeScreenshots(baseDir) {
 
 // ========== 截圖解析：URL 直接用，資料夾名稱則掃描所有圖片 ==========
 
+const SCREENSHOT_DIR = path.resolve(__dirname, 'screenshot');
+
+function isNoScreenshot(value) {
+  const v = String(value || '').trim().toLowerCase();
+  return !v || v === '無' || v === 'none' || v === 'n/a' || v === '-' || v === '—';
+}
+
+function resolveSafeScreenshotPath(target) {
+  const resolved = path.resolve(SCREENSHOT_DIR, target);
+  if (!resolved.startsWith(SCREENSHOT_DIR + path.sep)) {
+    return null;
+  }
+  return resolved;
+}
+
 function resolveScreenshots(value) {
-  if (!value) return [];
+  if (isNoScreenshot(value)) return [];
+
+  const trimmed = String(value).trim();
 
   // 1. 判斷是否為外部網址
-  if (/^https?:\/\//i.test(value)) return [value];
+  if (/^https?:\/\//i.test(trimmed)) return [trimmed];
 
-  // 2. 視為 screenshot/ 下的資料夾
-  const targetPath = path.join(__dirname, 'screenshot', value);
+  // 2. 視為 screenshot/ 下的資料夾（防止路徑遍歷）
+  const targetPath = resolveSafeScreenshotPath(trimmed);
+  if (!targetPath) {
+    console.warn('  ⚠️  無效的截圖路徑: ' + trimmed);
+    return [];
+  }
+
   if (fs.existsSync(targetPath)) {
     const stat = fs.statSync(targetPath);
     if (stat.isDirectory()) {
@@ -126,29 +152,37 @@ function resolveScreenshots(value) {
         fs.readdirSync(targetPath).filter(f => IMG_EXTS.includes(path.extname(f).toLowerCase()))
       );
       if (imgs.length > 0) {
-        return imgs.map(f => 'screenshot/' + encodeURIComponent(value) + '/' + encodeURIComponent(f));
+        return imgs.map(f => 'screenshot/' + encodeURIComponent(trimmed) + '/' + encodeURIComponent(f));
       }
     } else if (stat.isFile() && IMG_EXTS.includes(path.extname(targetPath).toLowerCase())) {
-      return ['screenshot/' + encodeURIComponent(value)];
+      return ['screenshot/' + encodeURIComponent(trimmed)];
     }
   }
 
   // 3. 檢查是否有同名圖片檔案（例如 2026-11-18國航.png）
   for (const ext of IMG_EXTS) {
-    const fileWithExt = path.join(__dirname, 'screenshot', value + ext);
-    if (fs.existsSync(fileWithExt)) {
-      return ['screenshot/' + encodeURIComponent(value + ext)];
+    const fileWithExt = resolveSafeScreenshotPath(trimmed + ext);
+    if (fileWithExt && fs.existsSync(fileWithExt)) {
+      return ['screenshot/' + encodeURIComponent(trimmed + ext)];
     }
   }
 
-  console.warn('  ⚠️  截圖資源未找到: screenshot/' + value);
+  console.warn('  ⚠️  截圖資源未找到: screenshot/' + trimmed);
   return [];
 }
 
 // ========== 日期與 CSV 序列化工具函式 ==========
 
-function getMidnightDate(d) {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0);
+function getTaipeiToday() {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Taipei',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).formatToParts(new Date());
+  const map = {};
+  parts.forEach(p => { map[p.type] = p.value; });
+  return new Date(parseInt(map.year, 10), parseInt(map.month, 10) - 1, parseInt(map.day, 10), 0, 0, 0, 0);
 }
 
 function parseDealDate(str) {
@@ -181,7 +215,7 @@ function serializeCsv(rows, headers) {
 // ========== 記憶體日期過濾：僅過濾最近 N 天供網頁展示（不刪除 deals.csv 與 screenshot 資料夾）==========
 
 function filterRecent(deals, days = 3) {
-  const today = getMidnightDate(new Date());
+  const today = getTaipeiToday();
   const cutoff = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (days - 1), 0, 0, 0, 0);
 
   return deals.filter(d => {
@@ -193,8 +227,8 @@ function filterRecent(deals, days = 3) {
 
 // ========== 排除超出 3 天的過期 Deal，並清理 deals.csv 與 screenshot 資料夾（僅在傳入 --prune 參數時使用）==========
 
-function pruneExpiredDeals(deals, days = 3) {
-  const today = getMidnightDate(new Date());
+function pruneExpiredDeals(deals, csvHeaders, days = 3) {
+  const today = getTaipeiToday();
   const cutoff = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (days - 1), 0, 0, 0, 0);
 
   const validDeals = [];
@@ -215,18 +249,18 @@ function pruneExpiredDeals(deals, days = 3) {
     console.log(`\n  🧹 發現 ${expiredDeals.length} 筆超出 ${days} 天的過期 Deal，執行本地清理...`);
 
     // 找出所有有效 Deal 仍在使用的截圖連結
-    const activeScreenshots = new Set(validDeals.map(d => (d['截圖連結'] || '').trim()).filter(Boolean));
+    const activeScreenshots = new Set(validDeals.map(d => (d['截圖連結'] || '').trim()).filter(v => !isNoScreenshot(v)));
 
     // 實體刪除過期 Deal 的截圖目錄/檔案
     expiredDeals.forEach(d => {
       const target = (d['截圖連結'] || '').trim();
-      if (!target || activeScreenshots.has(target) || /^https?:\/\//i.test(target)) return;
+      if (isNoScreenshot(target) || activeScreenshots.has(target) || /^https?:\/\//i.test(target)) return;
 
-      const targetPath = path.join(__dirname, 'screenshot', target);
-      if (fs.existsSync(targetPath)) {
+      const targetPath = resolveSafeScreenshotPath(target);
+      if (targetPath && fs.existsSync(targetPath)) {
         try {
           const stat = fs.statSync(targetPath);
-          if (stat.isDirectory() && target !== '.' && target !== '..') {
+          if (stat.isDirectory()) {
             fs.rmSync(targetPath, { recursive: true, force: true });
             console.log(`    🗑️ 已刪除過期截圖資料夾: screenshot/${target}`);
           } else if (stat.isFile() && target !== '.gitkeep') {
@@ -240,8 +274,8 @@ function pruneExpiredDeals(deals, days = 3) {
 
       // 檢查帶有副檔名的檔案（例如 2026-11-18國航.png）
       for (const ext of IMG_EXTS) {
-        const fileWithExt = path.join(__dirname, 'screenshot', target + ext);
-        if (fs.existsSync(fileWithExt)) {
+        const fileWithExt = resolveSafeScreenshotPath(target + ext);
+        if (fileWithExt && fs.existsSync(fileWithExt)) {
           try {
             fs.unlinkSync(fileWithExt);
             console.log(`    🗑️ 已刪除過期截圖檔案: screenshot/${target + ext}`);
@@ -252,8 +286,9 @@ function pruneExpiredDeals(deals, days = 3) {
       }
     });
 
-    // 將未過期資料寫回 data/deals.csv
-    const headers = ['日期', '天數', '出發地', '到達地', '價格', '航空公司', '購買平台', '截圖連結', '更新日期'];
+    // 將未過期資料寫回 data/deals.csv（保留原始欄位標題）
+    const defaultHeaders = ['日期', '天數', '出發地', '到達地', '價格', '航空公司', '購買平台', '截圖連結', '更新日期'];
+    const headers = (csvHeaders && csvHeaders.length > 0) ? csvHeaders : defaultHeaders;
     const newCsvContent = serializeCsv(validDeals, headers);
     fs.writeFileSync(csvPath, newCsvContent, 'utf-8');
     console.log(`    💾 已從 data/deals.csv 排除過期資料，剩餘 ${validDeals.length} 筆。\n`);
@@ -273,10 +308,10 @@ function esc(s) {
 const csvPath = path.join(__dirname, 'data', 'deals.csv');
 if (!fs.existsSync(csvPath)) { console.error('❌ 找不到 data/deals.csv'); process.exit(1); }
 
-const allDeals = parseCsv(fs.readFileSync(csvPath, 'utf-8'));
+const { headers: csvHeaders, rows: allDeals } = parseCsvWithHeaders(fs.readFileSync(csvPath, 'utf-8'));
 // 預設僅在記憶體中過濾展示，不刪除 deals.csv 與 screenshot；僅當指定 --prune 時才執行硬刪除清理
 const shouldPrune = process.argv.includes('--prune') || process.env.PRUNE === 'true';
-const deals = shouldPrune ? pruneExpiredDeals(allDeals, 3) : filterRecent(allDeals, 3);
+const deals = shouldPrune ? pruneExpiredDeals(allDeals, csvHeaders, 3) : filterRecent(allDeals, 3);
 // 自動正規化截圖資料夾內的檔名（單張 deal_screenshot.png，多張 deal_screenshot.png, deal_screenshot_2.png...）
 normalizeScreenshots(path.join(__dirname, 'screenshot'));
 
@@ -583,9 +618,10 @@ const html = `<!DOCTYPE html>
 
     var gh='';
     for(var i=0;i<imgs.length;i++) {
+      var safeSrc = ea(imgs[i]);
       var badgeTxt = imgs.length > 1 ? '🔍 開啟圖 ' + (i+1) + ' 原圖' : '🔍 開啟高畫質原圖';
-      gh+='<a href="'+imgs[i]+'" target="_blank" rel="noopener" class="gallery-item" title="點選在新分頁開啟高畫質原圖">'
-        +'<img src="'+imgs[i]+'" alt="Deal 截圖" loading="lazy">'
+      gh+='<a href="'+safeSrc+'" target="_blank" rel="noopener" class="gallery-item" title="點選在新分頁開啟高畫質原圖">'
+        +'<img src="'+safeSrc+'" alt="Deal 截圖" loading="lazy">'
         +'<span class="img-open-badge">'+badgeTxt+'</span>'
         +'</a>';
     }
@@ -678,6 +714,7 @@ const html = `<!DOCTYPE html>
     thPrice.addEventListener('click', function() {
       activeSort = 'price';
       sortPrice.value = sortPrice.value === 'asc' ? 'desc' : 'asc';
+      sortDate.value = '';
       updateSortIndicators();
       render();
     });
@@ -712,6 +749,7 @@ const html = `<!DOCTYPE html>
       activeSort = 'updateDate';
     } else {
       activeSort = 'price';
+      sortDate.value = '';
     }
     updateSortIndicators();
     render();
