@@ -51,14 +51,3 @@ node build.js
 # 重建頁面並實體清理超過 3 天的過期 Deal 與截圖（GitHub Actions 預設使用）
 node build.js --prune
 ```
-
-### 更新紀錄（2026-12-29）
-
-- **升級 GitHub Actions 與 Node.js 執行環境**：將 `actions/checkout`（`v7`）、`actions/setup-node`（`v7`）、`actions/configure-pages`（`v6`）、`actions/upload-pages-artifact`（`v5`）、`actions/deploy-pages`（`v5`）更新至最新主版本，並將 Node.js 從已停止支援的 `20` 升級至 `24`。
-- **修復自動清理未執行的缺陷**：`.github/workflows/build.yml` 補上 `--prune` 參數，修正自 2026-09 起排程建置不會清理 `data/deals.csv` 與 `screenshot/` 過期資料的問題。
-- **改善 `build.js` 穩定性與安全性**：
-  - 統一使用 `Asia/Taipei`（UTC+8）時區計算 3 天過期門檻，消除 GitHub Actions（UTC）與本地建置的 1 天時差。
-  - 識別 `無`、`none`、`n/a`、`-`、`—` 等佔位字元，避免建置時產生錯誤的截圖缺失警告。
-  - 在讀取與刪除截圖前加入路徑遍歷防護，確保操作範圍限制於 `screenshot/` 目錄內。
-  - 清理寫回 `data/deals.csv` 時保留原始欄位標題，避免欄位變更時遺失資料。
-  - 修復浮動預覽圖片屬性未轉義（`ea()`），以及切換價格排序時未同步重設出發日期下拉選單的顯示狀態。
