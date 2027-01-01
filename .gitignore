@@ -18,7 +18,6 @@ config.json
 *.env.*
 
 # Local bot runners & internal docs
-bot.js
 *.bat
 *.cmd
 *.ps1

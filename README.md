@@ -18,7 +18,7 @@
 | 價格 | 票價（新台幣） | `4,500` |
 | 航空公司 | 執飛航空公司 | `台灣虎航` |
 | 購買平台 | 預訂平台或 OTA | `易遊網` |
-| DEAL 截圖 | 懸停可預覽截圖，支援多張與點選開新分頁 | 🖼️ 預覽 (3) |
+| DEAL 截圖 | 懸停可預覽截圖，支援多張與點選開新分頁；若無截圖可填 `無`（亦支援 `none`、`n/a`、`-`、`—`） | 🖼️ 預覽 (3) |
 
 ---
 
@@ -51,3 +51,28 @@ node build.js
 # 重建頁面並實體清理超過 3 天的過期 Deal 與截圖（GitHub Actions 預設使用）
 node build.js --prune
 ```
+
+> 📝 **無截圖 Deal 與本地 Bot 說明**：
+> - `data/deals.csv` 的「截圖連結」欄位填入 `無`（或 `none`、`n/a`、`-`、`—`）時，建置流程會視為無截圖，不會產生或讀取 `screenshot/` 對應資料夾。
+> - 本儲存庫包含靜態網頁專案與 Telegram Bot 程式（`bot.js`）；憑證設定檔（`config.json`）仍列於 `.gitignore`，不會隨 Git 同步。更新伺服器端後執行 `git pull` 並重啟 Bot 服務即可。
+
+---
+
+## 🤖 Telegram Bot 設定（選用）
+
+若要啟用 `bot.js` 自動接收與發布 Deal，請先將範例檔複製為 `config.json`：
+
+```bash
+cp config.example.json config.json
+```
+
+並依需求填寫以下欄位：
+
+| 欄位 | 說明 | 範例 / 預設值 |
+|------|------|---------------|
+| `bot_token` | 向 Telegram `@BotFather` 申請的 Bot Token | `"YOUR_TELEGRAM_BOT_TOKEN_HERE"` |
+| `allowed_chat_ids` | 允許操作機器人的 Telegram Chat ID 陣列（留空 `[]` 表示不限制） | `[123456789]` 或 `[]` |
+| `auto_push` | 完成 Deal 或上傳截圖後是否自動 `git commit` 與 `git push` | `true` |
+| `github_push_url` | 用於推送的 GitHub Repo URL（含 Personal Access Token；私有庫或免互動推送必填） | `"https://YOUR_GITHUB_TOKEN@github.com/YOUR_USERNAME/FlightDealAsia.git"` |
+
+> ⚠️ **安全提醒**：`config.json` 含有 Token 等機敏資訊，**切勿從 `.gitignore` 移除或推送至 GitHub**。填寫完成後執行 `node bot.js` 即可啟動機器人。

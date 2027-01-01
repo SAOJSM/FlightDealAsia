@@ -1,0 +1,6 @@
+{
+  "bot_token": "YOUR_TELEGRAM_BOT_TOKEN_HERE",
+  "allowed_chat_ids": [],
+  "auto_push": true,
+  "github_push_url": "https://YOUR_GITHUB_TOKEN@github.com/YOUR_USERNAME/FlightDealAsia.git"
+}
